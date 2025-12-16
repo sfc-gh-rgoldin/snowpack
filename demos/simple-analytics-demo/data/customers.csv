@@ -1,0 +1,11 @@
+customer_id,customer_name,email,country,signup_date,total_purchases,customer_tier
+1,"Alice Johnson","alice.johnson@email.com","USA","2024-01-15",5420.50,"Gold"
+2,"Bob Smith","bob.smith@email.com","Canada","2024-02-20",2890.25,"Silver"
+3,"Carol White","carol.white@email.com","UK","2024-03-10",8750.00,"Gold"
+4,"David Brown","david.brown@email.com","USA","2024-04-05",1250.75,"Bronze"
+5,"Emma Davis","emma.davis@email.com","Germany","2024-05-12",4320.00,"Silver"
+6,"Frank Miller","frank.miller@email.com","France","2024-06-18",6890.50,"Gold"
+7,"Grace Wilson","grace.wilson@email.com","Canada","2024-07-22",980.25,"Bronze"
+8,"Henry Taylor","henry.taylor@email.com","Australia","2024-08-30",3450.00,"Silver"
+9,"Isabel Martinez","isabel.martinez@email.com","Spain","2024-09-14",7200.75,"Gold"
+10,"Jack Anderson","jack.anderson@email.com","USA","2024-10-01",2100.00,"Bronze"

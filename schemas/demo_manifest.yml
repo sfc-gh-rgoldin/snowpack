@@ -1,0 +1,77 @@
+# Demo Manifest Template
+# Databases, schemas, warehouses, stages, and permissions are derived from SQL scripts
+
+manifest_version: 1
+
+metadata:
+  name: "Demo Name Here"
+  demo_id: "unique-demo-identifier"
+  version: "1.0.0"
+  description: "Brief description of what this demo does"
+  category: "analytics"  # Options: analytics, ai-ml, data-engineering, data-apps
+  tags: ["tag1", "tag2", "tag3"]
+  author: "Your Name or Team"
+  created_date: "2025-01-15"
+  updated_date: "2025-01-15"
+  estimated_install_time_minutes: 5
+
+# Optional: Git source information (for demos stored in Git repositories)
+# git:
+#   source_id: "snowflake-se-public"
+#   repo_url: "https://github.com/org/repo.git"
+#   repo_path: "demos/demo-name/"
+#   branch: "main"
+
+artifacts:
+  # SQL scripts organized by execution phase
+  scripts:
+    # pre_setup: Optional - runs before main setup (e.g., role creation)
+    # pre_setup:
+    #   - path: "scripts/01_roles.sql"
+    #     description: "Create demo role and privileges"
+    
+    # setup: Required - main setup scripts
+    setup:
+      - path: "scripts/setup.sql"
+        description: "Create databases, schemas, tables, load data"
+    
+    # post_setup: Optional - runs after main setup (e.g., Cortex components)
+    # post_setup:
+    #   - path: "scripts/cortex.sql"
+    #     description: "Create Cortex Search and Agent"
+    
+    # cleanup: Required - DROP statements for uninstall
+    cleanup:
+      - path: "scripts/cleanup.sql"
+        description: "Drop all demo objects"
+  
+  # Streamlit applications to deploy
+  streamlit_apps:
+    - name: "DEMO_APP"
+      main_file: "app/streamlit_app.py"
+      database: "DEMO_DB"
+      schema: "DATA"
+      warehouse: "DEMO_WH"
+      environment: "app/environment.yml"
+      comment: "Main demo application"
+      
+  # Data files to upload to stages
+  data_files:
+    - source: "data/customers.csv"
+      target_stage: "@DEMO_DB.DATA.DATA_STAGE"
+      target_path: "customers.csv"
+      load_table: "DEMO_DB.DATA.CUSTOMERS"
+      file_format: "CSV"
+      load_options:
+        skip_header: 1
+        field_optionally_enclosed_by: '"'
+        
+  readme: "README.md"
+
+telemetry:
+  enabled: true
+  collection_points:
+    - event: "demo_installed"
+      data: ["demo_id", "version", "install_timestamp", "user_account"]
+    - event: "demo_uninstalled"
+      data: ["demo_id", "uninstall_timestamp", "user_account"]

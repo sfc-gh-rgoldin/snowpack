@@ -1,0 +1,60 @@
+manifest_version: 1
+
+metadata:
+  name: "Automotive Enterprise Concierge"
+  demo_id: "automotive-enterprise-concierge"
+  version: "1.0.0"
+  description: "AI-powered automotive dealership analytics platform showcasing Cortex Analyst and Agent for inventory forecasting, customer churn prediction, and cross-DMS insights"
+  category: "ai-ml"
+  tags: ["cortex", "cortex-analyst", "cortex-agent", "automotive", "analytics", "ai", "ml", "churn-prediction"]
+  author: "Snowflake SE Team"
+  created_date: "2025-09-15"
+  updated_date: "2025-10-10"
+  estimated_install_time_minutes: 5
+
+# Note: databases, schemas, warehouses, stages, and permissions are derived from SQL scripts
+
+artifacts:
+  scripts:
+    pre_setup:
+      - path: "sql/01_setup_database.sql"
+        description: "Create database, warehouse, schema, and role (requires SECURITYADMIN)"
+    setup:
+      - path: "sql/02_create_tables.sql"
+        description: "Create all demo tables"
+      - path: "sql/03_insert_data.sql"
+        description: "Insert sample data and load EDMUNDS reviews"
+      - path: "sql/04_create_udfs.sql"
+        description: "Create ML model UDFs for propensity and churn"
+    post_setup:
+      - path: "sql/05_setup_cortex.sql"
+        description: "Create views, Cortex Search service, and Cortex Agent"
+    cleanup:
+      - path: "scripts/cleanup.sql"
+        description: "Drop all Automotive Enterprise Concierge demo objects"
+  
+  data_files:
+    - source: "automotive_semantic.yaml"
+      target_stage: "@AUTOMOTIVE_DEMO.ENTERPRISE_DATA.AUTOMOTIVE_SEMANTIC_STAGE"
+      target_path: "automotive_semantic.yaml"
+    - source: "data/edmunds_export.csv"
+      target_stage: "@AUTOMOTIVE_DEMO.ENTERPRISE_DATA.EDMUNDS_DATA_STAGE"
+      target_path: "edmunds_export.csv"
+      load_table: "AUTOMOTIVE_DEMO.ENTERPRISE_DATA.EDMUNDS"
+      file_format: "CSV"
+      load_options:
+        skip_header: 1
+        field_optionally_enclosed_by: '"'
+        field_delimiter: ","
+      
+  readme: "README.md"
+
+telemetry:
+  enabled: true
+  collection_points:
+    - event: "demo_installed"
+      data: ["demo_id", "version", "install_timestamp", "user_account", "user_role"]
+    - event: "demo_uninstalled"
+      data: ["demo_id", "uninstall_timestamp", "user_account"]
+    - event: "demo_accessed"
+      data: ["demo_id", "access_timestamp", "component"]

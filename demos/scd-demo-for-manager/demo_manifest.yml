@@ -1,0 +1,43 @@
+manifest_version: 1
+
+metadata:
+  name: "SCD Type 2 Demo"
+  demo_id: "scd-type2-demo"
+  version: "1.0.0"
+  description: "Complete demonstration of SCD Type 2 using Streams/Tasks, Dynamic Tables, and Pivoted Change Log for Tableau reporting"
+  category: "data-engineering"
+  tags: ["scd", "cdc", "streams", "tasks", "dynamic-tables", "tableau", "change-tracking"]
+  author: "Snowflake SE Team"
+  created_date: "2025-01-15"
+  updated_date: "2025-01-15"
+  estimated_install_time_minutes: 3
+
+# Note: databases, schemas, warehouses, stages, and permissions are derived from SQL scripts
+
+artifacts:
+  scripts:
+    setup:
+      - path: "scripts/setup.sql"
+        description: "Create tables, streams, tasks, dynamic tables, and SCD logic"
+    cleanup:
+      - path: "scripts/cleanup.sql"
+        description: "Drop all SCD demo objects"
+  
+  streamlit_apps:
+    - name: "SCD_DEMO_APP"
+      main_file: "app/streamlit_app.py"
+      database: "SCD_DEMO_DB"
+      schema: "SOURCE_DATA"
+      warehouse: "COMPUTE_WH"
+      environment: "app/environment.yml"
+      comment: "Interactive SCD Type 2 demonstration"
+  
+  readme: "README.md"
+
+telemetry:
+  enabled: true
+  collection_points:
+    - event: "demo_installed"
+      data: ["demo_id", "version", "install_timestamp", "user_account"]
+    - event: "demo_uninstalled"
+      data: ["demo_id", "uninstall_timestamp", "user_account"]

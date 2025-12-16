@@ -1,0 +1,8 @@
+name: scd_demo_app
+channels:
+  - snowflake
+dependencies:
+  - python=3.10
+  - snowflake-snowpark-python
+  - pandas
+  - streamlit

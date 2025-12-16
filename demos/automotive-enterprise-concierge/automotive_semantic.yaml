@@ -1,0 +1,480 @@
+name: automotive_enterprise_concierge
+description: Semantic model for dealerships, customers, sales, service, notes, and precomputed ML outputs.
+
+tables:
+  - name: dealerships
+    description: Dealership locations and DMS info
+    base_table:
+      database: AUTOMOTIVE_DEMO
+      schema: ENTERPRISE_DATA
+      table: DEALERSHIPS
+    primary_key:
+      columns: [dealership_id]
+    dimensions:
+      - name: dealership_id
+        expr: DEALERSHIP_ID
+        data_type: NUMBER
+        unique: true
+      - name: dealership_name
+        expr: DEALERSHIP_NAME
+        data_type: TEXT
+      - name: region
+        expr: REGION
+        data_type: TEXT
+      - name: current_dms
+        expr: CURRENT_DMS
+        data_type: TEXT
+      - name: city
+        expr: CITY
+        data_type: TEXT
+      - name: state
+        expr: STATE
+        data_type: TEXT
+
+  - name: customers
+    description: Customer master
+    base_table:
+      database: AUTOMOTIVE_DEMO
+      schema: ENTERPRISE_DATA
+      table: CUSTOMERS
+    primary_key:
+      columns: [customer_id]
+    dimensions:
+      - name: customer_id
+        expr: CUSTOMER_ID
+        data_type: NUMBER
+        unique: true
+      - name: full_name
+        expr: FULL_NAME
+        data_type: TEXT
+      - name: registration_date
+        expr: REGISTRATION_DATE
+        data_type: DATE
+      - name: dealership_id
+        expr: DEALERSHIP_ID
+        data_type: NUMBER
+
+  - name: sales
+    description: Vehicle sales history
+    base_table:
+      database: AUTOMOTIVE_DEMO
+      schema: ENTERPRISE_DATA
+      table: SALES_HISTORY
+    primary_key:
+      columns: [sale_id]
+    time_dimensions:
+      - name: sale_date
+        expr: SALE_DATE
+        data_type: DATE
+    dimensions:
+      - name: sale_id
+        expr: SALE_ID
+        data_type: NUMBER
+        unique: true
+      - name: vehicle_model
+        expr: VEHICLE_MODEL
+        data_type: TEXT
+      - name: vehicle_category
+        expr: VEHICLE_CATEGORY
+        data_type: TEXT
+      - name: customer_id
+        expr: CUSTOMER_ID
+        data_type: NUMBER
+      - name: dealership_id
+        expr: DEALERSHIP_ID
+        data_type: NUMBER
+    facts:
+      - name: sale_amount
+        expr: SALE_AMOUNT
+        data_type: NUMBER
+    metrics:
+      - name: total_sales
+        expr: SUM(sales.sale_amount)
+      - name: cat_sales_count
+        expr: COUNT_IF(UPPER(sales.vehicle_category) IN ('SUV','COMPACT SUV','COMPACT'))
+
+  - name: service
+    description: Service history
+    base_table:
+      database: AUTOMOTIVE_DEMO
+      schema: ENTERPRISE_DATA
+      table: SERVICE_HISTORY
+    primary_key:
+      columns: [service_id]
+    time_dimensions:
+      - name: service_date
+        expr: SERVICE_DATE
+        data_type: DATE
+      - name: warranty_expires_date
+        expr: WARRANTY_EXPIRES_DATE
+        data_type: DATE
+    dimensions:
+      - name: service_id
+        expr: SERVICE_ID
+        data_type: NUMBER
+        unique: true
+      - name: customer_id
+        expr: CUSTOMER_ID
+        data_type: NUMBER
+      - name: dealership_id
+        expr: DEALERSHIP_ID
+        data_type: NUMBER
+      - name: service_type
+        expr: SERVICE_TYPE
+        data_type: TEXT
+    facts:
+      - name: days_since_last_service
+        expr: DAYS_SINCE_LAST_SERVICE
+        data_type: NUMBER
+      - name: service_cost
+        expr: SERVICE_COST
+        data_type: NUMBER
+
+  - name: edmunds
+    description: Edmunds vehicle reviews (text) mapped to customers
+    base_table:
+      database: AUTOMOTIVE_DEMO
+      schema: ENTERPRISE_DATA
+      table: EDMUNDS
+    time_dimensions:
+      - name: review_date
+        expr: REVIEW_DATE
+        data_type: TIMESTAMP_NTZ
+    dimensions:
+      - name: customer_id
+        expr: CUSTOMER_ID
+        data_type: NUMBER
+      - name: review_title
+        expr: REVIEW_TITLE
+        data_type: TEXT
+      - name: review
+        expr: REVIEW
+        data_type: TEXT
+      - name: review_combined
+        expr: REVIEW_COMBINED
+        data_type: TEXT
+      - name: rating
+        expr: RATING
+        data_type: NUMBER
+      - name: vehicle_title
+        expr: VEHICLE_TITLE
+        data_type: TEXT
+      - name: author_name
+        expr: AUTHOR_NAME
+        data_type: TEXT
+      - name: review_date_str
+        expr: REVIEW_DATE_STR
+        data_type: TEXT
+
+  - name: propensity
+    description: Precomputed propensity-to-buy scores
+    base_table:
+      database: AUTOMOTIVE_DEMO
+      schema: ENTERPRISE_DATA
+      table: CUSTOMER_PROPENSITY
+    primary_key:
+      columns: [customer_id, vehicle_category]
+    dimensions:
+      - name: customer_id
+        expr: CUSTOMER_ID
+        data_type: NUMBER
+      - name: vehicle_category
+        expr: VEHICLE_CATEGORY
+        data_type: TEXT
+    facts:
+      - name: propensity_score
+        expr: PROPENSITY_SCORE
+        data_type: NUMBER
+
+  - name: churn
+    description: Precomputed churn risk
+    base_table:
+      database: AUTOMOTIVE_DEMO
+      schema: ENTERPRISE_DATA
+      table: CUSTOMER_CHURN_RISK
+    primary_key:
+      columns: [customer_id]
+    dimensions:
+      - name: customer_id
+        expr: CUSTOMER_ID
+        data_type: NUMBER
+      - name: risk_level
+        expr: RISK_LEVEL
+        data_type: TEXT
+    facts:
+      - name: risk_score
+        expr: RISK_SCORE
+        data_type: NUMBER
+
+relationships:
+  - name: customers_to_dealerships
+    left_table: customers
+    right_table: dealerships
+    relationship_columns:
+      - left_column: dealership_id
+        right_column: dealership_id
+    relationship_type: many_to_one
+    join_type: left_outer
+
+  - name: sales_to_customers
+    left_table: sales
+    right_table: customers
+    relationship_columns:
+      - left_column: customer_id
+        right_column: customer_id
+    relationship_type: many_to_one
+    join_type: left_outer
+
+  - name: sales_to_dealerships
+    left_table: sales
+    right_table: dealerships
+    relationship_columns:
+      - left_column: dealership_id
+        right_column: dealership_id
+    relationship_type: many_to_one
+    join_type: left_outer
+
+  - name: service_to_customers
+    left_table: service
+    right_table: customers
+    relationship_columns:
+      - left_column: customer_id
+        right_column: customer_id
+    relationship_type: many_to_one
+    join_type: left_outer
+
+  - name: service_to_dealerships
+    left_table: service
+    right_table: dealerships
+    relationship_columns:
+      - left_column: dealership_id
+        right_column: dealership_id
+    relationship_type: many_to_one
+    join_type: left_outer
+
+  - name: propensity_to_customers
+    left_table: propensity
+    right_table: customers
+    relationship_columns:
+      - left_column: customer_id
+        right_column: customer_id
+    relationship_type: many_to_one
+    join_type: left_outer
+
+  - name: churn_to_customers
+    left_table: churn
+    right_table: customers
+    relationship_columns:
+      - left_column: customer_id
+        right_column: customer_id
+    relationship_type: many_to_one
+    join_type: left_outer
+
+verified_queries:
+  - name: Category_Prospects_Top_10_Per_Dealership
+    question: "Show the top 10 category purchase propensity customers per dealership."
+    sql: |
+      SELECT d.dealership_name,
+             c.customer_id,
+             c.full_name,
+             p.propensity_score
+      FROM __propensity p
+      JOIN __customers c ON c.customer_id = p.customer_id
+      JOIN __dealerships d ON d.dealership_id = c.dealership_id
+      WHERE UPPER(p.vehicle_category) IN ('SUV','COMPACT SUV','COMPACT')
+      QUALIFY ROW_NUMBER() OVER (PARTITION BY d.dealership_id ORDER BY p.propensity_score DESC) <= 10
+      ORDER BY d.dealership_name, p.propensity_score DESC
+  - name: Churn_Risk_Top_20_Northwest
+    question: "Show the top 20 customers in the NORTHWEST region by churn risk score."
+    sql: |
+      SELECT c.customer_id,
+             c.full_name,
+             d.dealership_name,
+             ch.risk_score,
+             ch.risk_level
+      FROM __churn ch
+      JOIN __customers c ON c.customer_id = ch.customer_id
+      JOIN __dealerships d ON d.dealership_id = c.dealership_id
+      WHERE UPPER(d.region) = 'NORTHWEST'
+      QUALIFY ROW_NUMBER() OVER (ORDER BY ch.risk_score DESC) <= 20
+      ORDER BY ch.risk_score DESC
+  - name: Category_Sales_Last_12_Months_By_Region
+    question: "Show category sales count and total sales amount by region for the last 12 months."
+    sql: |
+      SELECT d.region,
+             COUNT_IF(UPPER(s.vehicle_category) IN ('SUV','COMPACT SUV','COMPACT')) AS cat_sales_count,
+             SUM(s.sale_amount) AS total_sales_amount
+      FROM __sales s
+      JOIN __dealerships d ON d.dealership_id = s.dealership_id
+      WHERE s.sale_date >= DATEADD(month, -12, CURRENT_DATE)
+      GROUP BY d.region
+      ORDER BY d.region
+  - name: Search_Edmunds_Trade_In
+    question: Search Edmunds reviews for 'trade-in' and list matching customers with review date and title.
+    sql: |
+      SELECT c.customer_id,
+             c.full_name,
+             e.review_date,
+             e.review_title,
+             e.vehicle_title
+      FROM __edmunds e
+      JOIN __customers c ON c.customer_id = e.customer_id
+      WHERE UPPER(e.review) LIKE '%TRADE-IN%'
+         OR UPPER(e.review) LIKE '%TRADE IN%'
+         OR UPPER(e.review_title) LIKE '%TRADE%'
+      ORDER BY e.review_date DESC
+  - name: Top_3_Dealerships_Category_Sales_Last_12M
+    question: "Which 3 dealerships show strongest SUV/COMPACT SUV/COMPACT sales in the last 12 months?"
+    sql: |
+      SELECT d.dealership_id,
+             d.dealership_name,
+             d.region,
+             COUNT_IF(UPPER(s.vehicle_category) IN ('SUV','COMPACT SUV','COMPACT')) AS cat_sales_cnt
+      FROM __sales s
+      JOIN __dealerships d ON d.dealership_id = s.dealership_id
+      WHERE s.sale_date >= DATEADD(month, -12, CURRENT_DATE)
+      GROUP BY d.dealership_id, d.dealership_name, d.region
+      QUALIFY ROW_NUMBER() OVER (ORDER BY cat_sales_cnt DESC) <= 3
+      ORDER BY cat_sales_cnt DESC
+  - name: Top_10_Leads_Per_Top3_Dealerships
+    question: "For the top 3 dealerships, show top 10 customers by category propensity (SUV/COMPACT SUV/COMPACT)."
+    sql: |
+      WITH CAT_SALES AS (
+        SELECT d.dealership_id,
+               COUNT(*) AS cat_sales_cnt
+        FROM __sales s
+        JOIN __dealerships d ON d.dealership_id = s.dealership_id
+        WHERE s.sale_date >= DATEADD(month, -12, CURRENT_DATE)
+          AND UPPER(s.vehicle_category) IN ('SUV','COMPACT SUV','COMPACT')
+        GROUP BY d.dealership_id
+      ),
+      TOP_DEALERS AS (
+        SELECT dealership_id
+        FROM (
+          SELECT dealership_id,
+                 ROW_NUMBER() OVER (ORDER BY cat_sales_cnt DESC) AS rnk
+          FROM CAT_SALES
+        )
+        WHERE rnk <= 3
+      )
+      SELECT d.dealership_name,
+             c.customer_id,
+             c.full_name,
+             p.propensity_score
+      FROM __propensity p
+      JOIN __customers c ON c.customer_id = p.customer_id
+      JOIN __dealerships d ON d.dealership_id = c.dealership_id
+      WHERE UPPER(p.vehicle_category) IN ('SUV','COMPACT SUV','COMPACT')
+        AND d.dealership_id IN (SELECT dealership_id FROM TOP_DEALERS)
+      QUALIFY ROW_NUMBER() OVER (PARTITION BY d.dealership_id ORDER BY p.propensity_score DESC) <= 10
+      ORDER BY d.dealership_name, p.propensity_score DESC
+  - name: NW_Churn_Top20_Action_Cues
+    question: "For top 20 NW churn-risk customers, show last service date, gap, warranty window, and recommended action."
+    sql: |
+      WITH NW_TOP20 AS (
+        SELECT c.customer_id
+        FROM __customers c
+        JOIN __dealerships d ON c.dealership_id = d.dealership_id
+        JOIN __churn ch ON ch.customer_id = c.customer_id
+        WHERE UPPER(d.region) = 'NORTHWEST'
+        QUALIFY ROW_NUMBER() OVER (ORDER BY ch.risk_score DESC) <= 20
+      ),
+      LATEST_SERVICE AS (
+        SELECT customer_id,
+               MAX(service_date) AS last_service_date,
+               MAX(days_since_last_service) AS days_since_last_service
+        FROM __service
+        WHERE customer_id IN (SELECT customer_id FROM NW_TOP20)
+        GROUP BY customer_id
+      ),
+      WARRANTY_MIN AS (
+        SELECT customer_id,
+               MIN(warranty_expires_date) AS warranty_expires_date
+        FROM __service
+        WHERE customer_id IN (SELECT customer_id FROM NW_TOP20)
+        GROUP BY customer_id
+      )
+      SELECT c.customer_id,
+             c.full_name,
+             d.dealership_name,
+             ch.risk_score,
+             ch.risk_level,
+             ls.last_service_date,
+             ls.days_since_last_service,
+             svc.warranty_expires_date AS warranty_expires_date,
+             CASE
+               WHEN svc.warranty_expires_date BETWEEN CURRENT_DATE AND DATEADD(day, 90, CURRENT_DATE)
+               THEN 'Warranty expiring within 90 days'
+               WHEN ls.days_since_last_service > 540
+               THEN 'No service in 18+ months'
+               ELSE 'Engage based on risk reasons'
+             END AS recommended_action
+      FROM NW_TOP20 t
+      JOIN __customers c ON c.customer_id = t.customer_id
+      JOIN __dealerships d ON d.dealership_id = c.dealership_id
+      JOIN __churn ch ON ch.customer_id = c.customer_id
+      LEFT JOIN LATEST_SERVICE ls ON ls.customer_id = c.customer_id
+      LEFT JOIN WARRANTY_MIN svc ON svc.customer_id = c.customer_id
+      ORDER BY ch.risk_score DESC
+  - name: Category_Mix_Trend_By_Region_90D
+    question: "Show last 90 days category sales trend (D90/D60/D30) by region for SUV/COMPACT segments."
+    sql: |
+      SELECT d.region,
+             CASE
+               WHEN s.sale_date >= DATEADD(day, -30, CURRENT_DATE) THEN 'D30'
+               WHEN s.sale_date >= DATEADD(day, -60, CURRENT_DATE) THEN 'D60'
+               ELSE 'D90'
+             END AS window,
+             COUNT(*) AS cat_sales_cnt
+      FROM __sales s
+      JOIN __dealerships d ON d.dealership_id = s.dealership_id
+      WHERE s.sale_date >= DATEADD(day, -90, CURRENT_DATE)
+        AND UPPER(s.vehicle_category) IN ('SUV','COMPACT SUV','COMPACT')
+      GROUP BY d.region, window
+      ORDER BY d.region, window
+  - name: Warranty_Expiry_90_Days_By_Dealership
+    question: "Which dealerships have customers with warranties expiring in the next 90 days (counts)?"
+    sql: |
+      SELECT d.dealership_name,
+             COUNT(*) AS expiring_90d_customers
+      FROM __service s
+      JOIN __customers c ON c.customer_id = s.customer_id
+      JOIN __dealerships d ON d.dealership_id = c.dealership_id
+      WHERE s.warranty_expires_date BETWEEN CURRENT_DATE AND DATEADD(day, 90, CURRENT_DATE)
+      GROUP BY d.dealership_name
+      ORDER BY expiring_90d_customers DESC
+  - name: Reactivation_Over_540_Days_By_Dealership
+    question: "Which dealerships have customers with >540 days since last service (reactivation targets)?"
+    sql: |
+      WITH LATEST_SERVICE AS (
+        SELECT customer_id,
+               MAX(days_since_last_service) AS days_since_last_service
+        FROM __service
+        GROUP BY customer_id
+      )
+      SELECT d.dealership_name,
+             COUNT_IF(ls.days_since_last_service > 540) AS reactivation_targets
+      FROM LATEST_SERVICE ls
+      JOIN __customers c ON c.customer_id = ls.customer_id
+      JOIN __dealerships d ON d.dealership_id = c.dealership_id
+      GROUP BY d.dealership_name
+      ORDER BY reactivation_targets DESC
+  - name: DMS_Overlap_Distribution
+    question: "How many customers have 1, 2, or 3 distinct DMS across their service visits?"
+    sql: |
+      WITH SERVICE_DMS AS (
+        SELECT s.customer_id,
+               d.current_dms AS dms
+        FROM __service s
+        JOIN __dealerships d ON d.dealership_id = s.dealership_id
+      ),
+      AGG AS (
+        SELECT customer_id,
+               COUNT(DISTINCT dms) AS dms_cnt
+        FROM SERVICE_DMS
+        GROUP BY customer_id
+      )
+      SELECT COUNT_IF(dms_cnt = 1) AS one_dms,
+             COUNT_IF(dms_cnt = 2) AS two_dms,
+             COUNT_IF(dms_cnt = 3) AS three_dms
+      FROM AGG

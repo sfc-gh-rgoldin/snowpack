@@ -1,0 +1,53 @@
+manifest_version: 1
+
+metadata:
+  name: "Simple Analytics Demo"
+  demo_id: "simple-analytics"
+  version: "1.0.0"
+  description: "A simple analytics dashboard showing customer data analysis with Streamlit"
+  category: "analytics"
+  tags: ["analytics", "streamlit", "beginner"]
+  author: "Snowflake SE Team"
+  created_date: "2025-01-15"
+  updated_date: "2025-01-15"
+  estimated_install_time_minutes: 3
+
+# Note: databases, schemas, warehouses, stages are derived from SQL scripts
+
+artifacts:
+  scripts:
+    setup:
+      - path: "scripts/setup.sql"
+        description: "Create tables, load data, and create analytical views"
+    cleanup:
+      - path: "scripts/cleanup.sql"
+        description: "Drop all demo objects"
+  
+  streamlit_apps:
+    - name: "ANALYTICS_APP"
+      main_file: "app/streamlit_app.py"
+      database: "SIMPLE_ANALYTICS_DB"
+      schema: "DATA"
+      warehouse: "SIMPLE_ANALYTICS_WH" 
+      environment: "app/environment.yml"
+      comment: "Simple analytics dashboard"
+      
+  data_files:
+    - source: "data/customers.csv"
+      target_stage: "@SIMPLE_ANALYTICS_DB.DATA.DATA_STAGE"
+      target_path: "customers.csv"
+      load_table: "SIMPLE_ANALYTICS_DB.DATA.CUSTOMERS"
+      file_format: "CSV"
+      load_options:
+        skip_header: 1
+        field_optionally_enclosed_by: '"'
+  
+  readme: "README.md"
+
+telemetry:
+  enabled: true
+  collection_points:
+    - event: "demo_installed"
+      data: ["demo_id", "version", "install_timestamp", "user_account", "user_role"]
+    - event: "demo_uninstalled"
+      data: ["demo_id", "uninstall_timestamp", "user_account"]
